@@ -9,11 +9,8 @@ Future<void> cmdTidy(List<String> args) async {
     return;
   }
 
-  final exeDir = File(Platform.resolvedExecutable).parent.path;
-
-  final castlesRoot = p.normalize(
-    p.join(exeDir, '..', '..', '..', '..', '..'),
-  );
+  final commandFile = File.fromUri(Platform.script).absolute;
+  final castlesRoot = commandFile.parent.parent.path;
 
   final script = p.join(
     castlesRoot,
@@ -22,7 +19,7 @@ Future<void> cmdTidy(List<String> args) async {
     'flutter_tidy.dart',
   );
 
-  print('Executable: ${Platform.resolvedExecutable}');
+  print('Command file: ${commandFile.path}');
   print('Castles root: $castlesRoot');
   print('Script: $script');
 
@@ -32,23 +29,8 @@ Future<void> cmdTidy(List<String> args) async {
     return;
   }
 
-  final dartCheck = await Process.run(
-    'dart',
-    ['--version'],
-    runInShell: true,
-  );
-
-  if (dartCheck.exitCode != 0) {
-    stderr.writeln('Dart SDK not found.');
-    stderr.write(dartCheck.stderr);
-    exitCode = 1;
-    return;
-  }
-
-  print('\nRunning Flutter Tidy...\n');
-
   final result = await Process.run(
-    'dart',
+    Platform.resolvedExecutable,
     ['run', script],
     workingDirectory: Directory.current.path,
     runInShell: true,
