@@ -1,0 +1,97 @@
+
+import 'dart:convert';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+
+import 'http_adapter.dart';
+
+class HttpClient {
+  HttpClient({Dio? dio, String? baseUrl})
+      : _dio = dio ?? _buildDio(baseUrl);
+
+  final Dio _dio;
+
+  static Dio _buildDio(String? baseUrl) {
+    final defaultBaseUrl = kIsWeb
+        ? 'http://localhost:8080'
+        : defaultTargetPlatform == TargetPlatform.android
+            ? 'http://10.0.2.2:8080'
+            : 'http://localhost:8080';
+
+    final dio = Dio(
+      BaseOptions(
+        baseUrl: baseUrl ?? defaultBaseUrl,
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Client-Platform': kIsWeb ? 'web' : 'mobile',
+        },
+        validateStatus: (_) => true,
+        connectTimeout: const Duration(seconds: 15),
+        receiveTimeout: const Duration(seconds: 30),
+        sendTimeout: const Duration(seconds: 30),
+      ),
+    );
+
+    configureHttpAdapter(dio);
+    return dio;
+  }
+
+  Future<Response<dynamic>> post(
+    String path, {
+    dynamic data,
+    Options? options,
+  }) async {
+    try {
+      return await _dio.post(
+        path,
+        data: data,
+        options: options,
+      );
+    } on DioException catch (e) {
+      final status = e.response?.statusCode ?? 0;
+
+      final message = switch (e.type) {
+        DioExceptionType.connectionTimeout ||
+        DioExceptionType.receiveTimeout ||
+        DioExceptionType.sendTimeout =>
+          'Connection timed out; please try again later.',
+        DioExceptionType.connectionError =>
+          'No network connection',
+        DioExceptionType.cancel =>
+          'Request cancelled',
+        _ => 'Network error (${e.type.name})',
+      };
+
+      throw ApiException(message, status);
+    }
+  }
+
+  static Map<String, dynamic> parseMap(dynamic data) {
+    if (data is Map<String, dynamic>) return data;
+
+    if (data is Map) {
+      return Map<String, dynamic>.from(data);
+    }
+
+    if (data is String) {
+      final decoded = jsonDecode(data);
+
+      if (decoded is Map) {
+        return Map<String, dynamic>.from(decoded);
+      }
+    }
+
+    throw ApiException('The response is not a JSON object.');
+  }
+}
+
+class ApiException implements Exception {
+  ApiException(this.message, [this.status = 0]);
+
+  final String message;
+  final int status;
+
+  @override
+  String toString() => message;
+}

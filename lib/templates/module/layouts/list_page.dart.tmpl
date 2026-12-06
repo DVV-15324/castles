@@ -1,0 +1,77 @@
+
+import 'package:flutter/material.dart';
+
+import '../controller.dart';
+import '../components/components.dart';
+
+class {{modelName}}ListPage extends StatefulWidget {
+  const {{modelName}}ListPage({super.key});
+
+  @override
+  State<{{modelName}}ListPage> createState() =>
+      _{{modelName}}ListPageState();
+}
+
+class _{{modelName}}ListPageState
+    extends State<{{modelName}}ListPage> {
+  final controller = {{modelName}}Controller();
+
+  @override
+  void initState() {
+    super.initState();
+    controller.fetchAll();
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('{{titleName}}s'),
+      ),
+      body: AnimatedBuilder(
+        animation: controller,
+        builder: (context, _) {
+          if (controller.loading && controller.items.isEmpty) {
+            return const Center(
+              child: CircularProgressIndicator(),
+            );
+          }
+
+          if (controller.error != null &&
+              controller.items.isEmpty) {
+            return Center(
+              child: Text('Error: ${controller.error}'),
+            );
+          }
+
+          return RefreshIndicator(
+            onRefresh: controller.fetchAll,
+            child: ListView.builder(
+              physics: const AlwaysScrollableScrollPhysics(),
+              itemCount: controller.items.length,
+              itemBuilder: (context, index) {
+                final item = controller.items[index];
+
+                return {{modelName}}Card(
+                  item: item,
+                  onTap: () {
+                    Navigator.pushNamed(
+                      context,
+                      '/{{moduleName}}/${Uri.encodeComponent(item.id)}',
+                    );
+                  },
+                );
+              },
+            ),
+          );
+        },
+      ),
+    );
+  }
+}

@@ -1,6 +1,79 @@
-/// API layer for the {{moduleName}} module.
-library;
 
-// Define API call functions here.
-// Example:
-// Future<List<Item>> fetchItems() async { ... }
+import 'package:{{appName}}/shared/app_response.dart';
+import 'package:{{appName}}/shared/http_client.dart';
+
+import 'model.dart';
+
+class {{modelName}}Api {
+  {{modelName}}Api({HttpClient? client})
+      : _client = client ?? HttpClient();
+
+  final HttpClient _client;
+
+  Future<List<{{modelName}}>> getAll({
+    int page = 1,
+    int limit = 10,
+  }) async {
+    final res = await _client.post(
+      '/v1/{{moduleName}}/get_all',
+      data: {
+        'page': page,
+        'limit': limit,
+      },
+    );
+
+    final wrapped = AppResponse<List<{{modelName}}>>.fromJson(
+      HttpClient.parseMap(res.data),
+      (data) {
+        if (data is! List) {
+          throw FormatException('Expected a list');
+        }
+
+        return data.map((e) {
+          return {{modelName}}.fromJson(
+            Map<String, dynamic>.from(e as Map),
+          );
+        }).toList();
+      },
+    );
+
+    if (!wrapped.ok) {
+      throw ApiException(
+        wrapped.message.isEmpty
+            ? 'Request failed'
+            : wrapped.message,
+        wrapped.status,
+      );
+    }
+
+    return wrapped.data ?? [];
+  }
+
+  Future<{{modelName}}> getById(String id) async {
+    final res = await _client.post(
+      '/v1/{{moduleName}}/$id',
+    );
+
+    final wrapped = AppResponse<{{modelName}}>.fromJson(
+      HttpClient.parseMap(res.data),
+      (data) => {{modelName}}.fromJson(
+        Map<String, dynamic>.from(data as Map),
+      ),
+    );
+
+    if (!wrapped.ok) {
+      throw ApiException(
+        wrapped.message.isEmpty
+            ? 'Request failed'
+            : wrapped.message,
+        wrapped.status,
+      );
+    }
+
+    if (wrapped.data == null) {
+      throw Exception('{{modelName}} not found');
+    }
+
+    return wrapped.data!;
+  }
+}

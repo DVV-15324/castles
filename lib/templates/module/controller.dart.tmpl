@@ -1,0 +1,65 @@
+
+import 'package:flutter/foundation.dart';
+
+import './api/api.dart';
+import './api/model.dart';
+
+class {{modelName}}Controller extends ChangeNotifier {
+  {{modelName}}Controller({ {{modelName}}Api? api })
+      : _api = api ?? {{modelName}}Api();
+
+  final {{modelName}}Api _api;
+
+  List<{{modelName}}> items = [];
+  {{modelName}}? current;
+
+  bool loading = false;
+  bool detailLoading = false;
+
+  String? error;
+  String? detailError;
+
+  Future<void> fetchAll({
+    int page = 1,
+    int limit = 10,
+  }) async {
+    loading = true;
+    error = null;
+    notifyListeners();
+
+    try {
+      items = await _api.getAll(
+        page: page,
+        limit: limit,
+      );
+    } catch (e) {
+      error = e.toString();
+    } finally {
+      loading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> fetchById(String id) async {
+    detailLoading = true;
+    detailError = null;
+    current = null;
+    notifyListeners();
+
+    try {
+      current = await _api.getById(id);
+    } catch (e) {
+      detailError = e.toString();
+    } finally {
+      detailLoading = false;
+      notifyListeners();
+    }
+  }
+
+  void clearDetail() {
+    current = null;
+    detailError = null;
+    detailLoading = false;
+    notifyListeners();
+  }
+}

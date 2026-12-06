@@ -4,6 +4,7 @@ import 'cmd/cmd_add.dart';
 import 'cmd/cmd_init.dart';
 import 'cmd/cmd_link.dart';
 import 'cmd/cmd_remove.dart';
+import 'cmd/cmd_tidy.dart';
 
 Future<void> main(List<String> args) async {
   if (args.isEmpty) {
@@ -18,6 +19,9 @@ Future<void> main(List<String> args) async {
     switch (command) {
       case 'init':
         await cmdInit(rest);
+      case 'tidy':
+        await cmdTidy(rest);
+        break;
       case 'add':
         await cmdAdd(rest);
       case 'link':
@@ -46,6 +50,7 @@ castles — Flutter module scaffolder
 Usage:
   castles init [app-name]          Initialize module structure
   castles add module <name>        Create a new module + register it
+  castles tidy                     Analyze imports and synchronize project dependencies.
   witches link <module> <repo-url> Link module from GitHub repo
   castles remove module <name>     Remove a module from the project
 

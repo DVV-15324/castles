@@ -1,0 +1,31 @@
+
+import 'package:flutter/material.dart';
+
+import '../api/model.dart';
+
+class {{modelName}}Card extends StatelessWidget {
+  const {{modelName}}Card({
+    super.key,
+    required this.item,
+    this.onTap,
+  });
+
+  final {{modelName}} item;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: const EdgeInsets.symmetric(
+        horizontal: 16,
+        vertical: 8,
+      ),
+      child: ListTile(
+        onTap: onTap,
+        title: Text(item.name),
+        subtitle: Text(item.id),
+        trailing: const Icon(Icons.chevron_right),
+      ),
+    );
+  }
+}

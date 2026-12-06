@@ -38,12 +38,25 @@ Future<void> cmdRemove(List<String> args) async {
   }
 
   const routesPath = 'lib/routes.dart';
-  var changed = false;
-  if (removeLinesContaining(routesPath, '/$snake')) changed = true;
-  if (removeLinesContaining(routesPath, '${snake}_module.dart')) {
-    changed = true;
-  }
-  if (changed) print('Updated $routesPath');
 
-  print('\nDone.');
+  var changed = false;
+
+  final patterns = [
+    "'/$snake'",
+    "'$snake'",
+    "'modules/$snake/",
+    "'${snake}_module.dart'",
+    '${toPascalCase(snake)}DetailPage',
+    '${toPascalCase(snake)}Module',
+  ];
+
+  for (final pattern in patterns) {
+    if (removeLinesContaining(routesPath, pattern)) {
+      changed = true;
+    }
+  }
+
+  if (changed) {
+    print('Updated $routesPath');
+  }
 }

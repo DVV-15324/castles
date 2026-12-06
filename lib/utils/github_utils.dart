@@ -50,7 +50,7 @@ bool isGitHubUrl(String s) =>
 /// Auto-detects branch if the URL contains /tree/<branch>/...
 GitHubRepoInfo parseRepoUrl(String url) {
   if (url.startsWith('git@github.com:')) {
-    url = 'https://github.com/' + url.substring('git@github.com:'.length);
+    url = 'https://github.com/${url.substring('git@github.com:'.length)}';
   }
 
   final uri = Uri.parse(url);

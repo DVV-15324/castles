@@ -1,26 +1,26 @@
-library;
+// library;
 
-const moduleApiTemplate = r'''
-/// API layer for the {{moduleName}} module.
-library;
+// const moduleApiTemplate = r'''
+// /// API layer for the {{moduleName}} module.
+// library;
 
-// Define API call functions here.
-''';
+// // Define API call functions here.
+// ''';
 
-const moduleComponentsTemplate = r'''
-/// Widgets used only within the {{moduleName}} module.
-library;
+// const moduleComponentsTemplate = r'''
+// /// Widgets used only within the {{moduleName}} module.
+// library;
 
-import 'package:flutter/material.dart';
+// import 'package:flutter/material.dart';
 
-// Define widgets here.
-''';
+// // Define widgets here.
+// ''';
 
-const moduleLayoutsTemplate = r'''
-/// Layouts used only within the {{moduleName}} module.
-library;
+// const moduleLayoutsTemplate = r'''
+// /// Layouts used only within the {{moduleName}} module.
+// library;
 
-import 'package:flutter/material.dart';
+// import 'package:flutter/material.dart';
 
-// Define layouts here.
-''';
+// // Define layouts here.
+// ''';

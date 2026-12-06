@@ -5,3 +5,27 @@ import 'package:flutter/material.dart';
 
 final Map<String, WidgetBuilder> appRoutes = <String, WidgetBuilder>{
 };
+
+final Map<String, Widget Function(String id)> detailRoutes = {
+};
+
+Route<dynamic>? onGenerateRoute(RouteSettings settings) {
+  final uri = Uri.parse(settings.name ?? '');
+  final segments = uri.pathSegments;
+
+  if (segments.length == 2) {
+    final moduleName = segments[0];
+    final id = segments[1];
+
+    final builder = detailRoutes[moduleName];
+
+    if (builder != null) {
+      return MaterialPageRoute(
+        settings: settings,
+        builder: (_) => builder(id),
+      );
+    }
+  }
+
+  return null;
+}

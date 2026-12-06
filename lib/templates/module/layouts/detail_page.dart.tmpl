@@ -1,0 +1,98 @@
+
+import 'package:flutter/material.dart';
+
+import '../controller.dart';
+
+class {{modelName}}DetailPage extends StatefulWidget {
+  const {{modelName}}DetailPage({
+    super.key,
+    required this.id,
+  });
+
+  final String id;
+
+  @override
+  State<{{modelName}}DetailPage> createState() =>
+      _{{modelName}}DetailPageState();
+}
+
+class _{{modelName}}DetailPageState
+    extends State<{{modelName}}DetailPage> {
+  late final {{modelName}}Controller controller;
+
+  @override
+  void initState() {
+    super.initState();
+
+    controller = {{modelName}}Controller();
+    controller.fetchById(widget.id);
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('{{titleName}} Detail'),
+      ),
+      body: AnimatedBuilder(
+        animation: controller,
+        builder: (context, _) {
+          if (controller.detailLoading) {
+            return const Center(
+              child: CircularProgressIndicator(),
+            );
+          }
+
+          if (controller.detailError != null) {
+            return Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Error: ${controller.detailError}'),
+                  const SizedBox(height: 12),
+                  ElevatedButton(
+                    onPressed: () {
+                      controller.fetchById(widget.id);
+                    },
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
+            );
+          }
+
+          final item = controller.current;
+
+          if (item == null) {
+            return const Center(
+              child: Text('No data found'),
+            );
+          }
+
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.name,
+                  style: Theme.of(context)
+                      .textTheme
+                      .headlineMedium,
+                ),
+                const SizedBox(height: 12),
+                Text('ID: ${item.id}'),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}

@@ -1,0 +1,63 @@
+class AppResponse<T> {
+  const AppResponse({
+    this.data,
+    required this.message,
+    required this.status,
+    this.timestamp,
+  });
+
+  final T? data;
+  final String message;
+  final int status;
+  final String? timestamp;
+
+  factory AppResponse.fromJson(
+    Map<String, dynamic> json,
+    T Function(dynamic d)? decode,
+  ) {
+    final rawStatus = json['status'];
+
+    final parsedStatus = rawStatus is num
+        ? rawStatus.toInt()
+        : int.tryParse(rawStatus?.toString() ?? '') ?? 0;
+
+    return AppResponse<T>(
+      data: json['data'] == null
+          ? null
+          : decode != null
+              ? decode(json['data'])
+              : json['data'] as T?,
+      message: json['message']?.toString() ?? '',
+      status: parsedStatus,
+      timestamp: json['timestamp']?.toString(),
+    );
+  }
+
+  bool get ok => status >= 200 && status < 300;
+}
+
+class PaginationMeta {
+  const PaginationMeta({
+    required this.total,
+    required this.page,
+    required this.limit,
+  });
+
+  final int total;
+  final int page;
+  final int limit;
+
+  factory PaginationMeta.fromJson(Map<String, dynamic> json) {
+    return PaginationMeta(
+      total: (json['total'] as num?)?.toInt() ?? 0,
+      page: (json['page'] as num?)?.toInt() ?? 1,
+      limit: (json['limit'] as num?)?.toInt() ?? 10,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'total': total,
+        'page': page,
+        'limit': limit,
+      };
+}
