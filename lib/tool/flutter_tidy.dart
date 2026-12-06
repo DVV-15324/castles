@@ -173,14 +173,18 @@ Future<void> main() async {
 
   // 4. Prepare YAML editor.
   final editor = YamlEditor(pubspecText);
-  final yamlRoot = loadYaml(pubspecText) as YamlMap;
 
   // Track sections created during this run.
   final createdSections = <String>{};
 
   void addToYaml(String section, String name, dynamic value) {
-    if (yamlRoot[section] is! YamlMap && !createdSections.contains(section)) {
-      editor.update([section], <String, dynamic>{});
+    if (!createdSections.contains(section)) {
+      final currentRoot = loadYaml(editor.toString()) as YamlMap;
+
+      if (currentRoot[section] == null) {
+        editor.update([section], <String, dynamic>{});
+      }
+
       createdSections.add(section);
     }
 
