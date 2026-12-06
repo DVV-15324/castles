@@ -1,6 +1,5 @@
 import 'dart:io';
-
-import 'package:path/path.dart' as p;
+import 'dart:isolate';
 
 Future<void> cmdTidy(List<String> args) async {
   if (args.isNotEmpty) {
@@ -9,17 +8,17 @@ Future<void> cmdTidy(List<String> args) async {
     return;
   }
 
-  final commandFile = File.fromUri(Platform.script).absolute;
-  final castlesRoot = p.normalize(
-    p.join(commandFile.parent.path, '..'),
+  final scriptUri = await Isolate.resolvePackageUri(
+    Uri.parse('package:castles/tool/flutter_tidy.dart'),
   );
 
-  final script = p.join(
-    castlesRoot,
-    'lib',
-    'tool',
-    'flutter_tidy.dart',
-  );
+  if (scriptUri == null || !scriptUri.isScheme('file')) {
+    stderr.writeln('Cannot locate Flutter Tidy script.');
+    exitCode = 1;
+    return;
+  }
+
+  final script = File.fromUri(scriptUri).path;
 
   if (!File(script).existsSync()) {
     stderr.writeln('Flutter Tidy script not found: $script');
