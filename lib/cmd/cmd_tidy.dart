@@ -10,7 +10,9 @@ Future<void> cmdTidy(List<String> args) async {
   }
 
   final commandFile = File.fromUri(Platform.script).absolute;
-  final castlesRoot = commandFile.parent.parent.path;
+  final castlesRoot = p.normalize(
+    p.join(commandFile.parent.path, '..'),
+  );
 
   final script = p.join(
     castlesRoot,
@@ -19,12 +21,8 @@ Future<void> cmdTidy(List<String> args) async {
     'flutter_tidy.dart',
   );
 
-  print('Command file: ${commandFile.path}');
-  print('Castles root: $castlesRoot');
-  print('Script: $script');
-
   if (!File(script).existsSync()) {
-    stderr.writeln('Flutter Tidy script not found.');
+    stderr.writeln('Flutter Tidy script not found: $script');
     exitCode = 1;
     return;
   }
