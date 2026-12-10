@@ -5,6 +5,10 @@ import '../utils/name_utils.dart';
 import '../utils/template_loader.dart';
 
 Future<void> cmdAdd(List<String> args) async {
+  if (args.contains('--help') || args.contains('-h')) {
+    _addUsage();
+    return;
+  }
   if (args.isEmpty || args.first != 'module') {
     throw 'Syntax: castles add module <name>';
   }
@@ -155,4 +159,17 @@ String _detectAppName() {
     }
   }
   return 'app';
+}
+
+void _addUsage() {
+  print('''
+Usage:
+  castles add module <name>
+
+Commands:
+  module <name>    Create a new module and register it.
+
+Options:
+  -h, --help       Show help
+''');
 }

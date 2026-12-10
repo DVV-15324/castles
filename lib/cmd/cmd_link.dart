@@ -7,11 +7,17 @@ import '../utils/file_utils.dart';
 import '../utils/name_utils.dart';
 import '../utils/github_utils.dart';
 
+
 Future<void> cmdLink(List<String> args) async {
+    if (args.contains('--help') || args.contains('-h')) {
+    _linkUsage();
+    return;
+  }
   if (args.isEmpty || args.first != 'module') {
     throw 'Syntax:\n'
         '  castles link module <name>\n'
-        '  castles link module <name> <github-repo-url>';
+        '  castles link module <name> --path <local-path>\n'
+        '  castles link module <name> --repo <github-repo-url>';
   }
 
   if (args.length < 2) throw 'Missing module name.';
@@ -32,17 +38,85 @@ Future<void> cmdLink(List<String> args) async {
   final moduleDir = p.join('lib', 'modules', snake);
 
   String? repoUrl;
+  String? localPath;
 
-  if (args.length >= 3) {
-    if (!isGitHubUrl(args[2])) {
-      throw 'Invalid repo URL: "${args[2]}".';
+  if (args.length > 2) {
+    if (args.length != 4) {
+      throw 'Invalid arguments.';
     }
-    repoUrl = args[2];
+
+    final option = args[2];
+    final value = args[3];
+
+    if (option == '--path') {
+      localPath = p.normalize(p.absolute(value));
+
+      if (!Directory(localPath).existsSync()) {
+        throw 'Local module directory does not exist: $localPath';
+      }
+    } else if (option == '--repo') {
+      if (!isGitHubUrl(value)) {
+        throw 'Invalid repo URL: "$value".';
+      }
+
+      repoUrl = value;
+    } else {
+      throw 'Unknown option: $option';
+    }
   }
 
   String? sourcePackage;
 
-  // Download module from GitHub if it does not exist locally.
+  // Local path import.
+  if (localPath != null) {
+    final sourcePubspec = File(
+      p.join(localPath, 'pubspec.yaml'),
+    );
+
+    if (!sourcePubspec.existsSync()) {
+      throw 'Could not find pubspec.yaml in $localPath';
+    }
+
+    sourcePackage = _detectPackageName(sourcePubspec.path);
+
+    final sourceModuleFile = File(
+      p.join(localPath, 'lib', 'modules', snake,
+          '${snake}_module.dart'),
+    );
+
+    final sourceDetailFile = File(
+      p.join(localPath, 'lib', 'modules', snake,
+          'layouts', 'detail_page.dart'),
+    );
+
+    if (!sourceModuleFile.existsSync()) {
+      throw 'Could not find module file: ${sourceModuleFile.path}';
+    }
+
+    if (!sourceDetailFile.existsSync()) {
+      throw 'Could not find detail page: ${sourceDetailFile.path}';
+    }
+
+    // Copy module into current Flutter project.
+    final destination = Directory(moduleDir);
+
+    if (destination.existsSync()) {
+      destination.deleteSync(recursive: true);
+    }
+
+    destination.createSync(recursive: true);
+
+    _copyDirectory(
+      Directory(p.join(localPath, 'lib', 'modules', snake)),
+      destination,
+    );
+
+    _saveSourcePackage(moduleDir, sourcePackage);
+
+    print('Copied module from $localPath');
+  }
+
+  // GitHub download.
   if (repoUrl != null && !Directory(moduleDir).existsSync()) {
     final repoInfo = parseRepoUrl(repoUrl);
 
@@ -82,27 +156,33 @@ Future<void> cmdLink(List<String> args) async {
     print('Downloaded to $moduleDir\n');
   }
 
-  // Local link: read source package name saved during download.
+  // Existing local module.
   sourcePackage ??= _readSourcePackage(moduleDir);
 
-  // Validate module files before modifying imports.
-  final moduleFile = File(p.join(moduleDir, '${snake}_module.dart'));
-  final detailFile = File(p.join(moduleDir, 'layouts', 'detail_page.dart'));
+  final moduleFile = File(
+    p.join(moduleDir, '${snake}_module.dart'),
+  );
+
+  final detailFile = File(
+    p.join(moduleDir, 'layouts', 'detail_page.dart'),
+  );
 
   if (!moduleFile.existsSync()) {
-    throw 'Could not find ${moduleFile.path}.\n'
-        'Create or download the module first.';
+    throw 'Could not find ${moduleFile.path}.';
   }
 
   if (!detailFile.existsSync()) {
     throw 'Could not find ${detailFile.path}.';
   }
 
-  _replacePackageName(moduleDir, sourcePackage: sourcePackage);
+  _replacePackageName(
+    moduleDir,
+    sourcePackage: sourcePackage,
+  );
 
-  // Link module locally.
   _linkLocal(snake, className, moduleDir);
 }
+
 
 void _linkLocal(String snake, String className, String moduleDir) {
   final moduleFile = p.join(moduleDir, '${snake}_module.dart');
@@ -260,4 +340,41 @@ String _readSourcePackage(String moduleDir) {
   }
 
   return sourcePackage;
+}
+
+void _copyDirectory(Directory source, Directory destination) {
+  if (!source.existsSync()) {
+    throw 'Source directory does not exist: ${source.path}';
+  }
+
+  destination.createSync(recursive: true);
+
+  for (final entity in source.listSync()) {
+    final newPath = p.join(
+      destination.path,
+      p.basename(entity.path),
+    );
+
+    if (entity is Directory) {
+      _copyDirectory(entity, Directory(newPath));
+    } else if (entity is File) {
+      entity.copySync(newPath);
+    }
+  }
+}
+void _linkUsage() {
+  print('''
+Usage:
+  castles link module <name> --path <local-path>
+  castles link module <name> --repo <github-repo-url>
+
+Options:
+  --path <local-path>          Link module from local directory
+  --repo <github-repo-url>    Link module from GitHub repository
+  -h, --help                  Show help
+
+Examples:
+  castles link module auth --path ../modules/auth
+  castles link module auth --repo https://github.com/user/auth.git
+''');
 }

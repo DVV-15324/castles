@@ -2,6 +2,10 @@ import 'dart:io';
 import 'dart:isolate';
 
 Future<void> cmdTidy(List<String> args) async {
+   if (args.contains('--help') || args.contains('-h')) {
+    _tidyUsage();
+    return;
+  }
   if (args.isNotEmpty) {
     stderr.writeln('Usage: castles tidy');
     exitCode = 1;
@@ -37,4 +41,16 @@ Future<void> cmdTidy(List<String> args) async {
   stderr.write(result.stderr);
 
   exitCode = result.exitCode;
+}
+void _tidyUsage() {
+  print('''
+Usage:
+  castles tidy
+
+Description:
+  Analyze project imports and synchronize dependencies.
+
+Options:
+  -h, --help    Show help
+''');
 }

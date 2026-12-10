@@ -6,6 +6,10 @@ import '../utils/file_utils.dart';
 import '../utils/name_utils.dart';
 
 Future<void> cmdRemove(List<String> args) async {
+   if (args.contains('--help') || args.contains('-h')) {
+    _removeUsage();
+    return;
+  }
   if (args.isEmpty || args.first != 'module') {
     throw 'Syntax: castles remove module <name>';
   }
@@ -59,4 +63,16 @@ Future<void> cmdRemove(List<String> args) async {
   if (changed) {
     print('Updated $routesPath');
   }
+}
+void _removeUsage() {
+  print('''
+Usage:
+  castles remove module <name>
+
+Commands:
+  module <name>              Remove a module from the project
+
+Options:
+  -h, --help       Show help
+''');
 }

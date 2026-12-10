@@ -4,6 +4,10 @@ import '../utils/file_utils.dart';
 import '../utils/template_loader.dart';
 
 Future<void> cmdInit(List<String> args) async {
+  if (args.contains('--help') || args.contains('-h')) {
+    _initUsage();
+    return;
+  }
   await addInternetPermission();
   if (!File('pubspec.yaml').existsSync()) {
     throw 'pubspec.yaml not found. Run from the Flutter project root.';
@@ -89,4 +93,16 @@ Future<void> addInternetPermission() async {
   content = content.replaceRange(lineStart, lineStart, '$indent$permission\n');
   await file.writeAsString(content);
   print('Internet permission added successfully!');
+}
+void _initUsage() {
+  print('''
+Usage:
+  castles tidy
+
+Description:
+  Analyze project imports and synchronize dependencies.
+
+Options:
+  -h, --help    Show help
+''');
 }
