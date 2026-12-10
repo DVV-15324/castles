@@ -209,11 +209,12 @@ Future<String> listModulesInRepo(GitHubRepoInfo repo) async {
   return '  (could not read the repo or it has no lib/modules)';
 }
 
-Future<void> downloadModuleFromGitHub(
+Future<String> downloadModuleFromGitHub(
   GitHubModuleInfo info,
   String destDir,
 ) async {
   final tmp = Directory.systemTemp.createTempSync('castles_mod_');
+
   try {
     await runGit([
       'clone',
@@ -225,6 +226,20 @@ Future<void> downloadModuleFromGitHub(
       tmp.path,
     ]);
 
+    // Đọc package name từ pubspec.yaml ở root repo.
+    final result = await Process.run(
+      'git',
+      ['-C', tmp.path, 'show', '${info.branch}:pubspec.yaml'],
+    );
+
+    if (result.exitCode != 0) {
+      throw 'Could not read pubspec.yaml from source repository.';
+    }
+
+    final sourcePackage = parsePackageName(
+      result.stdout as String,
+    );
+
     await runGit([
       '-C', tmp.path,
       'sparse-checkout', 'set',
@@ -232,6 +247,7 @@ Future<void> downloadModuleFromGitHub(
     ]);
 
     final src = Directory(p.join(tmp.path, info.path));
+
     if (!src.existsSync()) {
       throw 'Could not find "${info.path}" in the repo '
           '(${info.repoUrl}, branch ${info.branch})';
@@ -239,8 +255,12 @@ Future<void> downloadModuleFromGitHub(
 
     Directory(destDir).createSync(recursive: true);
     _copyDir(src, Directory(destDir));
+
+    return sourcePackage;
   } finally {
-    if (tmp.existsSync()) tmp.deleteSync(recursive: true);
+    if (tmp.existsSync()) {
+      tmp.deleteSync(recursive: true);
+    }
   }
 }
 
@@ -262,4 +282,16 @@ void _copyDir(Directory src, Directory dest) {
       Directory(target).createSync(recursive: true);
     }
   }
+}
+String parsePackageName(String pubspecContent) {
+  final match = RegExp(
+    r'^name:\s*([a-zA-Z0-9_]+)\s*$',
+    multiLine: true,
+  ).firstMatch(pubspecContent);
+
+  if (match == null) {
+    throw 'Could not detect package name in source pubspec.yaml';
+  }
+
+  return match.group(1)!;
 }
